@@ -888,7 +888,7 @@ function L6(){newScene(0xcfd6d0,0xcfd6d0,25,130);player.model.visible=false;
  for(let i=0;i<3;i++){const c=mkChunk();c.position.z=-i*CH+CH;chunks.push(c);}
  const car=makeCar(0x2a5aa0);scene.add(car);const cat=makeCat();cat.scale.setScalar(.55);cat.position.set(-.45,.55,-.1);cat.rotation.y=Math.PI;car.add(cat);
  const angels=[];for(let i=0;i<6;i++){const a=makeAngel();a.position.set(rand(-12,12),rand(7,12),-30-i*45);a.scale.setScalar(rand(.8,1.3));scene.add(a);angels.push(a);}
- let x=0,z=0,v=0,head=0,t=0,drive=0;const NEED=75;const chS=choirLoop(196),cEng=engineLoop(38);let bellT=6;const msgs=[[15,'¿No estás avanzando?'],[32,'Las casas son las mismas...'],[48,'Te están observando'],[63,'No pares']];
+ let x=0,z=0,v=0,head=0,t=0,drive=0,ended=false;const NEED=75;const chS=choirLoop(196),cEng=engineLoop(38);let bellT=6;const msgs=[[15,'¿No estás avanzando?'],[32,'Las casas son las mismas...'],[48,'Te están observando'],[63,'No pares']];
  hud.obj.textContent='Escapa en el carro. Sigue manejando...';
  return{update(dt){t+=dt;const mi=moveInput();lookDX=lookDY=0;
   v+=mi.y*14*dt;v-=v*.35*dt;v=clamp(v,-6,20);head=clamp(head-mi.x*dt*1.4,-.5,.5);head*=1-dt*1.2;
@@ -906,7 +906,7 @@ function L6(){newScene(0xcfd6d0,0xcfd6d0,25,130);player.model.visible=false;
   else{cat.visible=true;const off=new THREE.Vector3(Math.sin(head)*8,3.4,Math.cos(head)*8);camera.position.copy(car.position).add(off);camera.lookAt(x,1.2,z-6);}
   for(const [s,m] of msgs)if(drive>=s&&drive-dt<s)big(m,'',2.5);
   hud.stats.textContent=`${Math.abs(v*7)|0} km/h`;
-  if(drive>=NEED){state='cut';flash=1;big('Pasó demasiado tiempo...','',3);setTimeout(()=>win('El camino terminó en otro lugar'),900);}}};}
+  if(drive>=NEED&&!ended){ended=true;state='cut';flash=1;big('Pasó demasiado tiempo...','',3);const id=runId;setTimeout(()=>{if(id===runId)win('El camino terminó en otro lugar');},900);}}};}
 
 /* =========================== NIVEL 7: ZONA DE LA NASA =========================== */
 function L7(){newScene(0x0a0f1e,0x0a0f1e,10,90);
@@ -993,7 +993,7 @@ function L7(){newScene(0x0a0f1e,0x0a0f1e,10,90);
 /* ---------------- FLUJO DE NIVELES ---------------- */
 const LEVELS=[[L1,'NIVEL 1','Los cuartos amarillos'],[L2,'NIVEL 2','El bosque'],[L3,'NIVEL 3','La cárcel'],[L4,'NIVEL 4','Nave espacial'],[L5,'NIVEL 5','La casa abandonada'],[L6,'NIVEL 6','La calle infinita'],[L7,'NIVEL 7','Zona de la NASA']];
 function clearUI(){['menu','dead','quiz','endS'].forEach(i=>$(i).style.display='none');hud.prompt.style.display='none';hud.stats.textContent='';$('cross').style.display='none';}
-function loadLevel(i){runId++;stopLvl();if(L&&L.cleanup)L.cleanup();clearUI();music.set(i);for(const k in postFX)postFX[k]=0;cur=i;glitch=1;red=0;flash=0;lookDX=lookDY=0;pAct=pInter=false;
+function loadLevel(i){if(i>=LEVELS.length){toMenu();return;}runId++;stopLvl();if(L&&L.cleanup)L.cleanup();clearUI();music.set(i);for(const k in postFX)postFX[k]=0;cur=i;glitch=1;red=0;flash=0;lookDX=lookDY=0;pAct=pInter=false;
  const [fn,n,name]=LEVELS[i];L=fn();hud.lvl.innerHTML=n+'<br>'+name;state='play';fadeTo(0);big(n,name,2.6);sfx(220,.6,'sine',.15,110);}
 function win(msg){if(state==='won')return;state='won';const id=runId;sfx(300,1,'sine',.2,900);big(msg,'',2.4);fadeTo(1);
  setTimeout(()=>{if(id===runId)loadLevel(cur+1);},2600);}
