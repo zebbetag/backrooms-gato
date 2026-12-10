@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Backrooms: El Gato</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Backrooms Gato">
+<meta name="theme-color" content="#1a1606">
 <meta name="claude:search" content="Juego de terror en 3D estilo Backrooms para celular y PC con un gato amarillo de manchas blancas como protagonista. Siete niveles: laberinto amarillo, bosque, cárcel, nave espacial, casa abandonada, calle infinita y un centro espacial con un agujero negro. La cámara tiene efecto de cinta VHS con ondas, ruido y líneas de TV vieja.">
 <style>
 /* VOICE: grabación VHS encontrada, inquietante. IDEA: cinta de camcorder. PICTURE: el juego 3D a pantalla completa.
@@ -23,7 +28,7 @@ canvas{display:block}
 #lvl{position:absolute;top:max(12px,env(safe-area-inset-top));right:16px;text-align:right;font-size:20px;max-width:46vw}
 #obj{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 32px);left:16px;max-width:58vw;font-size:19px;opacity:.95}
 #stats{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);font-size:22px;width:min(92vw,760px);text-align:center;line-height:1.1}
-#camBtn{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 102px);right:16px;z-index:6;font-family:inherit;font-size:18px;background:rgba(0,0,0,.5);color:#e8d66a;border:1px solid #e8d66a;padding:6px 10px;min-height:40px}
+#camBtn{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 102px);right:16px;z-index:20;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:inherit;font-size:18px;background:rgba(0,0,0,.5);color:#e8d66a;border:1px solid #e8d66a;padding:6px 10px;min-height:40px}
 #prompt{position:absolute;top:60%;left:50%;transform:translateX(-50%);font-size:22px;background:rgba(0,0,0,.6);padding:6px 14px;border:1px solid #f1e7a8;display:none;white-space:nowrap}
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid #8ff;border-radius:50%;display:none}
 #cross::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#8ff;border-radius:50%}
@@ -45,7 +50,7 @@ canvas{display:block}
 #knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:#f1e7a8aa}
 #tbtns{position:fixed;right:16px;bottom:22px;z-index:3;display:none;flex-direction:column;gap:12px}
 #tbtns div{width:74px;height:74px;border-radius:50%;background:rgba(232,214,106,.25);border:2px solid #e8d66a;display:flex;align-items:center;justify-content:center;font-size:19px;text-align:center;line-height:1}
-#mute{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 54px);right:16px;z-index:6;font-family:inherit;font-size:18px;background:rgba(0,0,0,.5);color:#e8d66a;border:1px solid #e8d66a;padding:6px 10px;min-height:40px}
+#mute{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 54px);right:16px;z-index:20;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:inherit;font-size:18px;background:rgba(0,0,0,.5);color:#e8d66a;border:1px solid #e8d66a;padding:6px 10px;min-height:40px}
 </style>
 <div id="hud">
   <div id="rec"><b>●</b> REC <span id="clock">00:00:00</span></div>
@@ -67,9 +72,15 @@ canvas{display:block}
   <h1>BACKROOMS<br>EL GATO</h1>
   <p>Eres un gato amarillo con manchas blancas y la ropa manchada de sangre. No recuerdas cómo llegaste aquí. Escapa de los 7 niveles.</p>
   <button class="btn" id="play">JUGAR</button>
+  <button class="btn alt" id="instBtn" style="font-size:20px">ACCESO DIRECTO / INSTALAR</button>
   <div id="lvls"></div>
   <div class="keys" id="keysTxt">PC: WASD mover · Ratón mirar (clic para capturar) · Shift correr · E usar · Clic/Espacio atacar o disparar · V cambiar a 1ª/3ª persona</div>
   <div class="keys">Usa audífonos: tiene música y sonidos de terror.</div>
+</div>
+<div class="scr" id="inst" style="z-index:30">
+  <h1 style="font-size:clamp(34px,7vw,60px)">ACCESO DIRECTO</h1>
+  <p id="instTxt"></p>
+  <div><button class="btn" id="fsBtn">PANTALLA COMPLETA</button><button class="btn alt" id="instClose">CERRAR</button></div>
 </div>
 <div class="scr" id="dead">
   <h1 style="color:#ff3b3b">MORISTE</h1>
@@ -367,11 +378,11 @@ function moveInput(){let x=joyV.x,y=joyV.y;if(keys.KeyW||keys.ArrowUp)y+=1;if(ke
 /* ---------------- AUDIO ---------------- */
 let actx=null,master=null,muted=false,sfxBus=null,musBus=null,rev=null,noiseBuf=null,lvlNodes=[],shapeCurve=null;
 function initAudio(){if(actx)return;try{actx=new (window.AudioContext||window.webkitAudioContext)();
- const comp=actx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;comp.connect(actx.destination);
- master=actx.createGain();master.gain.value=muted?0:.9;master.connect(comp);
- sfxBus=actx.createGain();sfxBus.connect(master);musBus=actx.createGain();musBus.gain.value=.85;musBus.connect(master);
+ const comp=actx.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=8;comp.ratio.value=10;comp.attack.value=.003;comp.release.value=.2;const mk=actx.createGain();mk.gain.value=1.35;comp.connect(mk);mk.connect(actx.destination);
+ master=actx.createGain();master.gain.value=muted?0:1;master.connect(comp);
+ sfxBus=actx.createGain();sfxBus.gain.value=2.6;sfxBus.connect(master);musBus=actx.createGain();musBus.gain.value=2.2;musBus.connect(master);
  rev=actx.createConvolver();const len=actx.sampleRate*3.5|0,ib=actx.createBuffer(2,len,actx.sampleRate);for(let c=0;c<2;c++){const d=ib.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
- rev.buffer=ib;const rg=actx.createGain();rg.gain.value=.5;rev.connect(rg);rg.connect(master);
+ rev.buffer=ib;const rg=actx.createGain();rg.gain.value=1.1;rev.connect(rg);rg.connect(master);
  noiseBuf=actx.createBuffer(1,actx.sampleRate*2,actx.sampleRate);const nd=noiseBuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
  shapeCurve=new Float32Array(1024);for(let i=0;i<1024;i++)shapeCurve[i]=Math.tanh((i/1024*2-1)*6);
  music.start();}catch(e){actx=null;}}
@@ -460,10 +471,29 @@ const music={drone:null,mood:MENU_M,nPad:0,nBox:0,nWh:0,nSw:0,nHb:0,
  swell(){const t=now(),m=this.mood;[0,1,6].forEach(n=>{const o=actx.createOscillator();o.type='sawtooth';o.frequency.value=m.r*8*Math.pow(2,n/12);const g=actx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.03,t+3.5);g.gain.setValueAtTime(.0001,t+3.52);
   const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(300,t);lp.frequency.exponentialRampToValueAtTime(3000,t+3.5);o.connect(lp);lp.connect(g);g.connect(musBus);sendRev(g,.5);o.start(t);o.stop(t+3.6);});},
  heart(v){const t=now();[0,.22].forEach(d=>{const o=actx.createOscillator();o.type='sine';o.frequency.setValueAtTime(65,t+d);o.frequency.exponentialRampToValueAtTime(35,t+d+.18);const g=actx.createGain();g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35*v,t+d+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d+.25);o.connect(g);g.connect(musBus);o.start(t+d);o.stop(t+d+.3);});}};
-$('mute').onclick=()=>{initAudio();muted=!muted;$('mute').textContent='SONIDO: '+(muted?'NO':'SÍ');if(master)master.gain.value=muted?0:.9;};
+let lastTap=0;addEventListener('click',e=>{if(performance.now()-lastTap<600){e.stopPropagation();e.preventDefault();}},true);
+function tapBtn(el,fn){const h=e=>{e.preventDefault();e.stopPropagation();if(e.type==='pointerup')lastTap=performance.now();fn();};el.addEventListener('pointerup',h);el.addEventListener('pointerdown',e=>e.stopPropagation());
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn();}});}
+tapBtn($('mute'),()=>{unlockAudio();muted=!muted;$('mute').textContent='SONIDO: '+(muted?'NO':'SÍ');if(master)master.gain.value=muted?0:1;});
+/* iPhone: el audio web se silencia con el interruptor de silencio y el contexto puede quedar suspendido.
+   Un <audio> en bucle cambia la sesión de audio a "reproducción", y cada toque reanuda el contexto. */
+let unlockEl=null;
+function silentWav(){const sr=8000,n=4000,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i));};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));}
+function unlockAudio(){try{initAudio();if(!actx)return;
+ try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+ if(!unlockEl){unlockEl=document.createElement('audio');unlockEl.src=silentWav();unlockEl.loop=true;unlockEl.setAttribute('playsinline','');unlockEl.setAttribute('webkit-playsinline','');document.body.appendChild(unlockEl);}
+ if(unlockEl.paused){const p=unlockEl.play();if(p&&p.catch)p.catch(()=>{});}
+ if(actx.state!=='running'){const r=actx.resume();if(r&&r.catch)r.catch(()=>{});}
+ const bf=actx.createBuffer(1,1,22050),bs=actx.createBufferSource();bs.buffer=bf;bs.connect(actx.destination);bs.start(0);}catch(e){}}
+['touchend','pointerup','click','keydown'].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&actx.state!=='running'){const r=actx.resume();if(r&&r.catch)r.catch(()=>{});}});
 let fp=false;try{fp=localStorage.getItem('bgato_fp')==='1';}catch(e){}
-function setFP(v){fp=v;try{localStorage.setItem('bgato_fp',v?'1':'0');}catch(e){}$('camBtn').textContent='CÁMARA: '+(fp?'1ª PERSONA':'3ª PERSONA');}
-setFP(fp);$('camBtn').onclick=()=>setFP(!fp);addEventListener('keydown',e=>{if(e.code==='KeyV')setFP(!fp);});
+function setFP(v){fp=v;try{localStorage.setItem('bgato_fp',v?'1':'0');}catch(e){}$('camBtn').textContent=fp?'VER EN 3ª PERSONA':'VER EN 1ª PERSONA';
+ if(!fp&&player.model&&state==='play'&&![3,5].includes(cur))player.model.visible=true;camPitch=clamp(camPitch,fp?-1:-.25,fp?1.6:1.1);}
+tapBtn($('camBtn'),()=>{setFP(!fp);big(fp?'1ª PERSONA':'3ª PERSONA','',1);});
+$('camBtn').textContent=fp?'VER EN 3ª PERSONA':'VER EN 1ª PERSONA';addEventListener('keydown',e=>{if(e.code==='KeyV')setFP(!fp);});
 const postFX={kal:0,hue:0,inv:0,fov:0};
 
 /* ---------------- ESTADO DEL JUEGO ---------------- */
@@ -941,7 +971,24 @@ function loadLevel(i){runId++;stopLvl();if(L&&L.cleanup)L.cleanup();clearUI();mu
  const [fn,n,name]=LEVELS[i];L=fn();hud.lvl.innerHTML=n+'<br>'+name;state='play';fadeTo(0);big(n,name,2.6);sfx(220,.6,'sine',.15,110);}
 function win(msg){if(state==='won')return;state='won';const id=runId;sfx(300,1,'sine',.2,900);big(msg,'',2.4);fadeTo(1);
  setTimeout(()=>{if(id===runId)loadLevel(cur+1);},2600);}
-function start(i){initAudio();if(actx&&actx.state==='suspended')actx.resume();loadLevel(i);}
+function start(i){unlockAudio();loadLevel(i);}
+/* acceso directo */
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isAndroid=/Android/i.test(navigator.userAgent);
+let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;});
+(function icon(){const c=document.createElement('canvas');c.width=c.height=180;const g=c.getContext('2d');g.fillStyle='#1a1606';g.fillRect(0,0,180,180);
+ g.fillStyle='#f2c12e';g.beginPath();g.moveTo(40,70);g.lineTo(50,22);g.lineTo(80,52);g.lineTo(100,52);g.lineTo(130,22);g.lineTo(140,70);g.arc(90,95,58,-.2,Math.PI+.2);g.fill();
+ g.fillStyle='#fff';g.beginPath();g.arc(62,70,12,0,7);g.arc(118,128,10,0,7);g.fill();g.beginPath();g.ellipse(90,118,24,16,0,0,7);g.fill();
+ g.fillStyle='#111';g.beginPath();g.ellipse(70,92,7,11,0,0,7);g.ellipse(110,92,7,11,0,0,7);g.fill();g.fillStyle='#a00';g.fillRect(30,150,120,6);g.fillRect(60,156,5,14);g.fillRect(118,156,4,9);
+ const url=c.toDataURL('image/png');const l=document.createElement('link');l.rel='apple-touch-icon';l.href=url;document.head.appendChild(l);const l2=document.createElement('link');l2.rel='icon';l2.href=url;document.head.appendChild(l2);
+ try{const mf={name:'Backrooms: El Gato',short_name:'Backrooms Gato',display:'fullscreen',orientation:'landscape',background_color:'#000000',theme_color:'#1a1606',start_url:location.href,icons:[{src:url,sizes:'180x180',type:'image/png'}]};
+  const ml=document.createElement('link');ml.rel='manifest';ml.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(ml);}catch(e){}})();
+tapBtn($('instBtn'),()=>{if(installEvt){installEvt.prompt();installEvt=null;return;}
+ $('instTxt').innerHTML=isIOS?'En iPhone: abre el enlace del juego en <b>Safari</b> (no dentro de otra app), toca el botón <b>Compartir</b> (el cuadro con la flecha hacia arriba) y elige <b>"Agregar a pantalla de inicio"</b>. Te quedará un ícono del gato en tu inicio.'
+  :isAndroid?'En Android: abre el enlace del juego en <b>Chrome</b>, toca el menú <b>⋮</b> (arriba a la derecha) y elige <b>"Agregar a la pantalla principal"</b> o <b>"Instalar app"</b>.'
+  :'En PC: en Chrome o Edge usa el ícono de <b>instalar</b> de la barra de direcciones, o el menú <b>⋮ → Guardar y compartir → Crear acceso directo</b>. También puedes guardarlo en favoritos.';
+ $('inst').style.display='flex';});
+tapBtn($('instClose'),()=>{$('inst').style.display='none';});
+tapBtn($('fsBtn'),()=>{try{const d=document.documentElement;const r=(d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d);if(r&&r.catch)r.catch(()=>{});}catch(e){}$('inst').style.display='none';});
 $('play').onclick=()=>start(0);$('retry').onclick=()=>start(cur);$('again').onclick=()=>start(0);
 const toMenu=()=>{runId++;stopLvl();music.set(-1);if(L&&L.cleanup)L.cleanup();clearUI();state='menu';L=null;$('menu').style.display='flex';fadeTo(0);};
 $('toMenu').onclick=toMenu;$('toMenu2').onclick=toMenu;
