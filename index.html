@@ -2066,8 +2066,10 @@ function L5(){newScene(0x120810,0x120810,4,70);const AI=!NET.on||NET.host;const 
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:0xffe0c0,blending:THREE.AdditiveBlending,depthWrite:false}));sp.scale.set(1.1,1.1,1);sp.position.y=.1;hamG.add(sp);
   inter.push({pos:{x,z},r:1.6,on:()=>!hasHammer&&here===r,text:'Tomar martillo',fn:()=>{hasHammer=true;hamG.visible=false;clank();big('¡ENCONTRASTE UN MARTILLO!','Cuando se detenga a recargar fuerzas, rodéalo y clávale los clavos por la espalda',5);}});}
  placeGm(OD+88,90,0);enter(rA);setPlayer(15,54,0);pv.y=0;
- obj('Encuentra los 6 fusibles: hay uno en cada cuarto. Las puertas te llevan a un cuarto al azar.');upd();
- return{inv:()=>[...(held?[{icon:'fuse',count:held}]:[]),...(hasHammer?[{icon:'hammer'}]:[])],
+ obj('Encuentra los 6 fusibles: hay uno en cada cuarto. Las puertas te llevan a un cuarto al azar.');upd();setTimeout(()=>{if(state==='play'&&!lightOn)big('Está muy oscuro','saca la linterna de la mochila',3.5);},3200);
+ let lightOn=false;
+ return{useItem(id){if(id==='light'){lightOn=!lightOn;sfx(lightOn?1800:1200,.04,'square',.12);}},
+  inv:()=>[{id:'light',icon:'flash',on:lightOn},...(held?[{icon:'fuse',count:held}]:[]),...(hasHammer?[{icon:'hammer'}]:[])],
   sync:{get:()=>[r2(gm.position.x),r2(gm.position.z),r2(gm.position.y),(rage?1:0)|(gm.userData.dead?2:0),nails,r2(gm.rotation.y),charge>0?1:0],set:a=>{gn.x=a[0];gn.z=a[1];gn.y=a[2]||0;netFlags=a[3]|0;netNails=a[4]|0;gn.ry=a[5];netCharge=!!a[6];}},
   onEv(e,local){if(e.t==='eat0'&&AI){placeGm(e.x,e.z,e.y);stun=7.6;}if(e.t==='eat'){setRageVis();if(AI)chargeCD=rand(14,20);}
    if(e.t==='nail'&&AI&&nails<6){nails++;gm.userData.nails[nails-1].sunk=1;charge=0;chargeCD=rand(11,17);if(nails<6){stun=3.4;awayT=3.3;}else{stun=99;if(!local)setTimeout(()=>explodeHead(false),3400);}}},cleanup(){fadeTo(0);inputLock=false;},
@@ -2075,7 +2077,7 @@ function L5(){newScene(0x120810,0x120810,4,70);const AI=!NET.on||NET.host;const 
    const inW=here!==rF&&groundPure(p.x,p.z)<-.2;
    stunP-=dt;walk(dt,{ceil:ceilAt,dist:2.6,ground:here===rF?(x,z)=>fallTo(pv,x,z):groundPure,slow:atk?.15:stunP>0?.35:inW?.6:1});
    if(kb){kb.t-=dt;p.x+=kb.vx*dt;p.z+=kb.vz*dt;resolve(p,.35);if(kb.t<=0)kb=null;}
-   camera.getWorldDirection(fw);fl.position.copy(camera.position);fl.target.position.copy(camera.position).addScaledVector(fw,5);fl.intensity=Math.random()<.02?.5:2.8;
+   camera.getWorldDirection(fw);fl.position.copy(camera.position);fl.target.position.copy(camera.position).addScaledVector(fw,5);fl.intensity=lightOn?(Math.random()<.02?.5:2.8):0;
    if(here===rE)LP[0].intensity=Math.random()<.05?.1:LP[0].userData.b;
    if(here===rF)LP.forEach((l,i)=>l.intensity=l.userData.b*(.85+Math.sin(t*2+i)*.15));
    if(inW&&player.sp>.05){splT-=dt;if(splT<=0){splT=rand(.3,.45);nburst(.25,rand(500,900),1,.18,'lowpass',200,.3);}}
