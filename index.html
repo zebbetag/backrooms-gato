@@ -1197,6 +1197,9 @@ function L1(){newScene(0xb8a24a,0xa89440,2,24);const AI=!NET.on||NET.host;const 
  const spot=new THREE.SpotLight(0xfff2d6,2.6,24,.42,.55,1.2);scene.add(spot);scene.add(spot.target);
  const fpLight=new THREE.Group();fpLight.add(mergeBoxes([[.07,.07,.3,0,0,0],[.1,.1,.06,0,0,-.17]],cm(0x30343a,{shininess:50})));mesh(new THREE.CircleGeometry(.045,6),new THREE.MeshBasicMaterial({color:0xfff6d0}),0,0,-.205,fpLight).rotation.y=Math.PI;
  fpLight.position.set(-.3,-.3,-.55);camera.add(fpLight);
+ // zonas oscuras y zonas de luces parpadeando (antes del apagón)
+ const darkZ=new Set(),blinkZ=new Set();floors.forEach((m,f)=>{const put=(set,n,sz)=>{for(let i=0;i<n;i++){const c0=Math.random()*(N-1)|0,r0=Math.random()*(N-1)|0;if(f===0&&c0<3&&r0<3)continue;for(let a=0;a<sz;a++)for(let b=0;b<sz;b++)set.add(f+':'+(c0+a)+':'+(r0+b));}};put(darkZ,7,2);put(blinkZ,8,2);});
+ let roomK=1,blinkT=0,blinkK=1,darkHint=false;
  const flickZ=new Set();floors.forEach((m,f)=>{for(let i=0;i<14;i++)flickZ.add(f+':'+(Math.random()*N|0)+':'+(Math.random()*N|0));});let flickT=0,flickK=1,dark=false;
  const auraT=tex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(140,20,60,.55)');gr.addColorStop(.5,'rgba(60,0,90,.3)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);});
  const manM=cm(0x060608,{shininess:90,specular:0x555566});const mans=[];
@@ -1338,7 +1341,12 @@ function L1(){newScene(0xb8a24a,0xa89440,2,24);const AI=!NET.on||NET.host;const 
    if(silT>=0){silT-=dt;if(silT<0){if(actx&&music.duck){music.duck.gain.cancelScheduledValues(now());music.duck.gain.setValueAtTime(1.6,now());music.duck.gain.setTargetAtTime(1,now()+.4,.5);}roar();boom(1.4,1);stinger();shake=1.2;glitch=1;red=Math.max(red,.35);}}
    shake=Math.max(shake-dt*1.1,close?clamp(1-pd/5.5,0,1)*.45:0);
    if(shake>0){const a=.13*shake;camera.position.x+=rand(-a,a);camera.position.y+=rand(-a,a);camera.position.z+=rand(-a,a);}
-   if(!ev){lights(dark?.02:1);if(!dark&&!ocDead&&pd>25&&Math.random()<dt*.12){lights(rand(.15,.5));}}
+   if(!ev){const [zc,zr]=cellF(myF,p.x,p.z);const zk=myF+':'+zc+':'+zr;let tgt=1,fast=false;
+    if(dark)tgt=.02;
+    else if(darkZ.has(zk)){tgt=.05;if(!darkHint&&!lightOn){darkHint=true;big('Está muy oscuro aquí','saca la linterna de la mochila',3.5);}}
+    else if(blinkZ.has(zk)){blinkT-=dt;if(blinkT<=0){blinkT=rand(.05,.35);blinkK=Math.random()<.5?rand(0,.18):rand(.7,1);if(blinkK<.5&&Math.random()<.35){sfx(110,.06,'square',.05);nburst(.05,3500,2,.04,'bandpass');}}tgt=blinkK;fast=true;}
+    else if(!ocDead&&pd>25&&Math.random()<dt*.12){tgt=rand(.15,.5);fast=true;}
+    roomK+=(tgt-roomK)*Math.min(1,dt*(fast?40:3));lights(roomK);}
    {const fw=new THREE.Vector3();camera.getWorldDirection(fw);spot.position.copy(camera.position);spot.target.position.copy(camera.position).addScaledVector(fw,6);
     const [fc,fr]=cellF(myF,p.x,p.z);const inZ=flickZ.has(myF+':'+fc+':'+fr);flickT-=dt;
     if(flickT<=0){flickT=inZ?rand(.04,.18):rand(.5,4);flickK=inZ?(Math.random()<.55?rand(0,.25):1):(Math.random()<.12?rand(0,.3):1);if(flickK<.5&&Math.random()<.4)sfx(2400,.02,'square',.05);}
