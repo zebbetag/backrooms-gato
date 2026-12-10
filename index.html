@@ -624,12 +624,12 @@ const MENU_M={r:55,cut:450,box:.6,mind:0};
 const MOODS=[
  {r:65.41,cut:900,box:.9,calm:1},                                   // 1 El hogar (tranquila con ronroneos)
  {r:58.27,cut:520,box:.4,pulse:52,buzz:1,shep:.5,mind:1},            // 2 cuartos amarillos
- {r:65.41,cut:700,box:.7,wind:1,trem:.35,pulse:40,mind:1},           // 3 bosque
+ {r:46.25,cut:350,box:.8,tick:1,trem:.45,mind:1},                    // 3 casa abandonada
  {r:49,cut:420,box:.3,pulse:72,metal:1,trem:.6,mind:1},              // 4 cárcel
- {r:41.2,cut:900,box:.3,shep:1,radar:1,pulse:60,mind:1},             // 5 nave
- {r:46.25,cut:350,box:.8,tick:1,trem:.45,mind:1},                    // 6 casa abandonada
- {r:73.42,cut:600,box:.4,shep:.6,trem:.3,mind:1},                    // 7 calle infinita
- {r:55,cut:500,box:.3,pulse:92,radar:1,shep:.8,trem:.5,mind:1}];     // 8 zona NASA
+ {r:65.41,cut:700,box:.7,wind:1,trem:.35,pulse:40,mind:1},           // 5 bosque
+ {r:73.42,cut:600,box:.4,shep:.6,trem:.3,mind:1},                    // 6 calle infinita
+ {r:55,cut:500,box:.3,pulse:92,radar:1,shep:.8,trem:.5,mind:1},      // 7 Área 51
+ {r:41.2,cut:900,box:.3,shep:1,radar:1,pulse:60,mind:1}];            // 8 destrucción del Sol     // 8 zona NASA
 const EXTREME={r:49,cut:1600,box:0,pulse:118,shep:1.3,trem:1.4,metal:1,mind:2,extreme:1};
 const music={drone:null,layers:[],mood:MENU_M,nPad:0,nBox:0,nWh:0,nSw:0,nHb:0,nBeat:0,nTick:0,nMetal:0,nRadar:0,nMind:0,nPurr:0,shepPh:0,tickAlt:0,duck:null,
  start(){this.set(-1);setInterval(()=>this.tick(),120);},
@@ -1397,7 +1397,7 @@ function L2(){newScene(0x9fd3ff,0xa9d6f5,18,85);
  let done=false;
  const carCut=async()=>{if(done)return;done=true;state='cut';const id=runId;player.model.visible=false;hud.prompt.style.display='none';sfx(60,1.5,'sawtooth',.2,120);
   let t=0;const f=()=>{if(id!==runId)return;t+=.016;cm.translateZ(-t*.35);camera.lookAt(cm.position);if(t<3)requestAnimationFrame(f);};f();
-  await wait(1.6);fadeTo(1);await wait(1.2);if(id!==runId)return;big('El carro te llevó...','...a una cárcel.',3);await wait(2.6);if(id!==runId)return;if(!NET.on||NET.host)loadLevel(cur+1);};
+  await wait(1.6);fadeTo(1);await wait(1.2);if(id!==runId)return;big('El carro te llevó...','...a una calle que no termina.',3);await wait(2.6);if(id!==runId)return;if(!NET.on||NET.host)loadLevel(cur+1);};
  inter.push({pos:{x:car[0],z:car[1]},r:3.4,text:'Subir al carro',fn:()=>act({k:'car'})});
  setPlayer(0,0,Math.PI);hud.obj.textContent='Encuentra el carro escondido en el bosque. La casa podría tener una pista.';
  let t=0;return{onEv(e){if(e.k==='car')carCut();},update(dt){t+=dt;walk(dt);}};}
@@ -1595,7 +1595,7 @@ function L4(){newScene(0x000000,null);player.model.visible=false;const LI=cur;co
     if(AI)for(const f of [...foes])if(r>sunPos.distanceTo(f.m.position))killFoe(f);
     if(earth.visible&&r>sunPos.distanceTo(earth.position)){earth.visible=false;boom(3,1);flash=1;whale(.9);
      for(let i=0;i<60;i++){const f=mesh(new THREE.IcosahedronGeometry(rand(3,9),0),pho(Math.random()<.5?0x2e6bbf:0x3f8a3a),earth.position.x,earth.position.y,earth.position.z);scene.add(f);frags.push({m:f,v:new THREE.Vector3(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(rand(40,140))});}
-     big('LA TIERRA FUE DESTRUIDA','',3);if(AI)setTimeout(()=>{if(cur===LI&&(state==='play'||state==='dead'))win('La onda del sol arrasó todo...');},3500);}}}
+     big('LA TIERRA FUE DESTRUIDA','',3);setTimeout(()=>{if(cur!==LI||!(state==='play'||state==='dead'))return;state='cut';$('dead').style.display='none';big('La onda del sol arrasó todo...','',3);fadeTo(1);const id0=runId;setTimeout(()=>{if(id0!==runId)return;if(L&&L.cleanup)L.cleanup();stopLvl();hud.stats.textContent='';hud.obj.textContent='';blackHoleScene();fadeTo(0);},2600);},3500);}}}
   for(const f of frags){f.m.position.addScaledVector(f.v,dt);f.m.rotation.x+=dt;f.m.rotation.y+=dt*1.3;}
  }};}
 
@@ -1678,6 +1678,54 @@ function L6(){newScene(0xcfd6d0,0xcfd6d0,25,130);player.model.visible=false;
   hud.stats.innerHTML=`${ic('speed')} ${Math.abs(v*7)|0}`;
   if(drive>=NEED&&!ended){ended=true;state='cut';flash=1;big('Pasó demasiado tiempo...','',3);const id=runId;setTimeout(()=>{if(id===runId)win('El camino terminó en otro lugar');},900);}}};}
 
+/* =========================== FINAL: AGUJERO NEGRO, 5ª DIMENSIÓN Y LA CAMA =========================== */
+ function blackHoleScene(){const id=runId;scene=new THREE.Scene();scene.add(camera);scene.background=new THREE.Color(0);const sky=makeBlackHoleSky(new THREE.Vector3(0,0,0),20);scene.add(sky);
+ scene.add(new THREE.AmbientLight(0x8890a8,.5));const pl=new THREE.PointLight(0xffb060,1.5,400);pl.position.set(0,0,0);scene.add(pl);
+ const ship=makeShip();scene.add(ship);const D=17,DIVE=4.2;let tt=0,gone=false;const eng=engineLoop(40),rum=rumbleLoop();setG(eng,.12);
+ const msgs=[[1,'DESTINO: AGUJERO NEGRO',''],[6,'ALERTA','la gravedad es demasiado fuerte'],[11,'ENTRANDO AL AGUJERO NEGRO','no hay vuelta atrás'],[D+1.2,'Cruzando el horizonte de eventos...','']];
+ L={update(dt){if(id!==runId)return;tt+=dt;sky.userData.tick(tt*.6+3);
+  let sp;if(tt<D){const k=tt/D,e=1-Math.pow(1-k,2);const r=700-(700-125)*e,ang=-e*1.6,y=60-(60-18)*e;sp=new THREE.Vector3(Math.sin(ang)*r,y,Math.cos(ang)*r);}
+  else{const k=Math.min(1,(tt-D)/DIVE),e=k*k;const r=125-(125-8)*e,ang=-1.6-e*.9,y=18*(1-e);sp=new THREE.Vector3(Math.sin(ang)*r,y,Math.cos(ang)*r);ship.scale.set(1-k*.6,1-k*.6,1+k*4);}
+  ship.position.copy(sp);ship.lookAt(0,0,0);ship.rotateY(Math.PI);ship.rotateZ(Math.sin(tt*3)*.15);
+  const k2=Math.min(1,tt/(D+DIVE));const sh=k2*k2*2;const cp=sp.clone().multiplyScalar(tt<D?1.12:1.12+(tt-D)*.02).add(new THREE.Vector3(rand(-sh,sh),(tt<D?8:8-(tt-D)*1.5)+rand(-sh,sh),rand(-sh,sh)));
+  camera.position.copy(cp);camera.lookAt(0,0,0);glitch=Math.max(glitch,k2*.9);setG(rum,k2*.7);eng&&eng.o1.frequency.setTargetAtTime(40+k2*60,now(),.3);
+  for(const [s,a,b] of msgs)if(tt>=s&&tt-dt<s){big(a,b,3);if(s>=11)stinger();}
+  if(tt>D+DIVE-1.4&&!gone){gone=true;fadeTo(1);whale(.5);setTimeout(()=>{if(id===runId)fifthDim();},1800);}}};}
+function fifthDim(){const id=runId;stopLvl();scene=new THREE.Scene();scene.add(camera);scene.background=new THREE.Color(0);
+ const fd=makeFifth();scene.add(fd);scene.add(new THREE.AmbientLight(0xffd8b0,.7));const pl=new THREE.PointLight(0x88ccff,1.2,60);scene.add(pl);
+ const ship=makeShip();ship.scale.setScalar(.75);scene.add(ship);const D2=26,parts=[];let tt=0,exploded=false;const shim=shimmerLoop(),eng=engineLoop(44);setG(shim,.5,1.5);setG(eng,.08);
+ const msgs=[[1.5,'Dentro del agujero negro',''],[6,'La quinta dimensión','aquí el tiempo es un lugar que se puede ver'],[12,'Ves tu cuarto...','en todas las ventanas, en todos los momentos'],[18,'LA NAVE SE ESTÁ DESHACIENDO','la gravedad la está rompiendo']];
+ fadeTo(0);glitch=1;
+ L={update(dt){if(id!==runId)return;tt+=dt;const z=-tt*13;fd.userData.tick(tt,tt>18?(tt-18)*.4:0);
+  if(!exploded){ship.position.set(Math.sin(tt*.6)*2.4,Math.cos(tt*.45)*1.5-.6,z-15);ship.rotation.set(Math.sin(tt*.4)*.15,0,Math.sin(tt*.5)*.6);}
+  const sh=tt>16?(tt-16)*.05:0;
+  camera.position.set(Math.sin(tt*.6-.4)*2+rand(-sh,sh),Math.cos(tt*.45-.3)*1.3+1.2+rand(-sh,sh),z);camera.up.set(Math.sin(tt*.13)*.8,Math.cos(tt*.13),0).normalize();
+  camera.lookAt(ship.position.x*.5,ship.position.y*.5+.8,z-40);pl.position.copy(ship.position).add(new THREE.Vector3(0,3,3));
+  if(tt<4)postFX.kal=Math.max(postFX.kal,.6*(1-tt/4));
+  for(const [s,a,b] of msgs)if(tt>=s&&tt-dt<s)big(a,b,3.5);
+  if(tt>16&&!exploded){glitch=Math.max(glitch,(tt-16)*.12);if(Math.random()<dt*2.5){const p=ship.children[Math.random()*ship.children.length|0];if(p&&p.type==='Mesh'&&!parts.find(q=>q.m===p)){parts.push({m:p,v:new THREE.Vector3(rand(-5,5),rand(-5,5),rand(2,8))});sfx(220,.35,'sawtooth',.25,40);nburst(.3,1500,1,.2,'bandpass',300,.3);}}}
+  for(const p of parts){p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=dt*3;}
+  if(tt>=D2&&!exploded){exploded=true;boom(3,1);stinger();flash=1;ship.visible=false;postFX.inv=.6;postFX.kal=2;
+   const fb=mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0xffcc66,transparent:true,opacity:1}),ship.position.x,ship.position.y,ship.position.z);scene.add(fb);
+   let ft=0;const ff=()=>{if(id!==runId)return;ft+=.016;fb.scale.setScalar(1+ft*30);fb.material.opacity=Math.max(0,1-ft);if(ft<1.2)requestAnimationFrame(ff);};ff();
+   big('','',0);setTimeout(()=>{if(id!==runId)return;fadeTo(1);setTimeout(()=>{if(id===runId){stopLvl();bedroom();}},1800);},1300);}}};}
+async function bedroom(){const id=runId;scene=new THREE.Scene();scene.add(camera);camera.up.set(0,1,0);scene.background=new THREE.Color(0x0b0d14);
+ scene.add(new THREE.AmbientLight(0x8090b0,.5));const lp=new THREE.PointLight(0xffd8a0,.9,12);lp.position.set(2,2.2,1);scene.add(lp);
+ const fl=mesh(new THREE.PlaneGeometry(10,10),pho(0xffffff,{map:T.wood}));fl.rotation.x=-Math.PI/2;scene.add(fl);
+ const wm=pho(0x5a6a8a);scene.add(mesh(new THREE.BoxGeometry(10,4,.2),wm,0,2,-3));scene.add(mesh(new THREE.BoxGeometry(.2,4,10),wm,-3,2,0));
+ const win_=mesh(new THREE.PlaneGeometry(1.6,1.2),new THREE.MeshBasicMaterial({color:0x1a2a5a}),.5,2.3,-2.89);scene.add(win_);
+ scene.add(mesh(new THREE.BoxGeometry(2,.5,3.2),pho(0x5a3a22),0,.25,-1));scene.add(mesh(new THREE.BoxGeometry(1.9,.2,3.1),pho(0xeeeeee),0,.6,-1));
+ scene.add(mesh(new THREE.BoxGeometry(1,.25,.5),pho(0xffffff),0,.8,-2.25));
+ const c=makeCat();c.userData.legs.forEach(l=>l.visible=false);scene.add(c);
+ // gato acostado boca arriba: cabeza en la almohada
+ c.rotation.set(-Math.PI/2,0,Math.PI);c.position.set(0,.88,-.55);
+ const bl=mesh(new THREE.BoxGeometry(1.8,.18,1.3),pho(0x8a2a3a),0,.8,-.85);scene.add(bl);
+ const flat=mesh(new THREE.BoxGeometry(1.8,.04,1.2),pho(0x8a2a3a),0,.72,.2);scene.add(flat);
+ camera.position.set(1.6,2.4,1.6);camera.lookAt(0,.7,-1.2);
+ let tt=0;L={update(dt){tt+=dt;c.userData.head.rotation.y=Math.sin(tt*.8)*.3;camera.position.y=2.4+Math.sin(tt*.5)*.03;camera.lookAt(0,.7,-1.2);}};
+ state='cut';fadeTo(0);glitch=.2;await wait(1.5);if(id!==runId)return;big('Despiertas en tu cama...','',3.5);await wait(4);if(id!==runId)return;
+ big('...no sientes las piernas.','ya no tienes piernas',4);await wait(5);if(id!==runId)return;state='end';$('endS').style.display='flex';}
+
 /* =========================== NIVEL 7: ZONA DE LA NASA =========================== */
 function L7(){newScene(0x0a0f1e,0x0a0f1e,10,90);const AI=!NET.on||NET.host;const mn={x:25,z:55};
  scene.add(new THREE.AmbientLight(0x6070a0,.45));const moon=new THREE.DirectionalLight(0xaabbff,.5);moon.position.set(-30,50,20);scene.add(moon);
@@ -1685,7 +1733,7 @@ function L7(){newScene(0x0a0f1e,0x0a0f1e,10,90);const AI=!NET.on||NET.host;const
  const g=mesh(new THREE.PlaneGeometry(200,200),gm);g.rotation.x=-Math.PI/2;scene.add(g);
  colBox(-60,-59,-120,60);colBox(59,60,-120,60);colBox(-60,60,59,60);colBox(-60,60,-120,-119);
  const hm=pho(0x8f969e);for(const s of[-1,1])for(let k=0;k<3;k++){const z=30-k*35;addBox(20,12,26,hm,s*40,6,z);const d=mesh(new THREE.PlaneGeometry(12,9),new THREE.MeshBasicMaterial({color:0x05070a}),s*29.95,4.5,z);d.rotation.y=-s*Math.PI/2;scene.add(d);}
- const sign=mesh(new THREE.PlaneGeometry(14,3.5),label('CENTRO ESPACIAL · ZONA NASA',1024,256,'#123','#e8eef8'),0,7,40);scene.add(sign);sign.rotation.y=Math.PI;
+ const sign=mesh(new THREE.PlaneGeometry(14,3.5),label('ÁREA 51 · ZONA RESTRINGIDA',1024,256,'#123','#e8eef8'),0,7,40);scene.add(sign);sign.rotation.y=Math.PI;
  addBox(.4,7,.4,hm,-6,3.5,40,false);addBox(.4,7,.4,hm,6,3.5,40,false);
  for(let i=0;i<22;i++){const x=rand(-25,25),z=rand(-60,30);if(Math.abs(x)<3&&z>10)continue;const s=rand(1,2.2);addBox(s,s,s,pho(0x7a5a30),x,s/2,z);}
  const lights=[];for(const [x,z] of[[-15,-70],[15,-70],[0,0]]){const l=new THREE.PointLight(0xfff2d0,1.1,45);l.position.set(x,9,z);scene.add(l);lights.push(l);addBox(.3,9,.3,pho(0x333333),x,4.5,z);}
@@ -1703,53 +1751,7 @@ function L7(){newScene(0x0a0f1e,0x0a0f1e,10,90);const AI=!NET.on||NET.host;const
  async function launch(){state='cut';const id=runId;hud.prompt.style.display='none';player.model.visible=false;hud.obj.textContent='';
   stopLvl();flame.visible=true;boom(4,.8);const ro=rumbleLoop();setG(ro,.7,.5);let v=0;const f=()=>{if(id!==runId||!R.parent)return;v+=.004;R.position.y+=v;flame.scale.set(1+rand(-.1,.1),1+rand(-.2,.4),1);glitch=.4;
    camera.position.set(28,6,-50);camera.lookAt(R.position.x,R.position.y+10,R.position.z);requestAnimationFrame(f);};f();
-  big('DESPEGUE','',3);await wait(5);if(id!==runId)return;fadeTo(1);await wait(1.2);if(id!==runId)return;blackHoleScene();fadeTo(0);}
- function blackHoleScene(){const id=runId;scene=new THREE.Scene();scene.add(camera);scene.background=new THREE.Color(0);const sky=makeBlackHoleSky(new THREE.Vector3(0,0,0),20);scene.add(sky);
-  scene.add(new THREE.AmbientLight(0x8890a8,.5));const pl=new THREE.PointLight(0xffb060,1.5,400);pl.position.set(0,0,0);scene.add(pl);
-  const ship=makeShip();scene.add(ship);const D=17,DIVE=4.2;let tt=0,gone=false;const eng=engineLoop(40),rum=rumbleLoop();setG(eng,.12);
-  const msgs=[[1,'DESTINO: AGUJERO NEGRO',''],[6,'ALERTA','la gravedad es demasiado fuerte'],[11,'ENTRANDO AL AGUJERO NEGRO','no hay vuelta atrás'],[D+1.2,'Cruzando el horizonte de eventos...','']];
-  L={update(dt){if(id!==runId)return;tt+=dt;sky.userData.tick(tt*.6+3);
-   let sp;if(tt<D){const k=tt/D,e=1-Math.pow(1-k,2);const r=700-(700-125)*e,ang=-e*1.6,y=60-(60-18)*e;sp=new THREE.Vector3(Math.sin(ang)*r,y,Math.cos(ang)*r);}
-   else{const k=Math.min(1,(tt-D)/DIVE),e=k*k;const r=125-(125-8)*e,ang=-1.6-e*.9,y=18*(1-e);sp=new THREE.Vector3(Math.sin(ang)*r,y,Math.cos(ang)*r);ship.scale.set(1-k*.6,1-k*.6,1+k*4);}
-   ship.position.copy(sp);ship.lookAt(0,0,0);ship.rotateY(Math.PI);ship.rotateZ(Math.sin(tt*3)*.15);
-   const k2=Math.min(1,tt/(D+DIVE));const sh=k2*k2*2;const cp=sp.clone().multiplyScalar(tt<D?1.12:1.12+(tt-D)*.02).add(new THREE.Vector3(rand(-sh,sh),(tt<D?8:8-(tt-D)*1.5)+rand(-sh,sh),rand(-sh,sh)));
-   camera.position.copy(cp);camera.lookAt(0,0,0);glitch=Math.max(glitch,k2*.9);setG(rum,k2*.7);eng&&eng.o1.frequency.setTargetAtTime(40+k2*60,now(),.3);
-   for(const [s,a,b] of msgs)if(tt>=s&&tt-dt<s){big(a,b,3);if(s>=11)stinger();}
-   if(tt>D+DIVE-1.4&&!gone){gone=true;fadeTo(1);whale(.5);setTimeout(()=>{if(id===runId)fifthDim();},1800);}}};}
- function fifthDim(){const id=runId;stopLvl();scene=new THREE.Scene();scene.add(camera);scene.background=new THREE.Color(0);
-  const fd=makeFifth();scene.add(fd);scene.add(new THREE.AmbientLight(0xffd8b0,.7));const pl=new THREE.PointLight(0x88ccff,1.2,60);scene.add(pl);
-  const ship=makeShip();ship.scale.setScalar(.75);scene.add(ship);const D2=26,parts=[];let tt=0,exploded=false;const shim=shimmerLoop(),eng=engineLoop(44);setG(shim,.5,1.5);setG(eng,.08);
-  const msgs=[[1.5,'Dentro del agujero negro',''],[6,'La quinta dimensión','aquí el tiempo es un lugar que se puede ver'],[12,'Ves tu cuarto...','en todas las ventanas, en todos los momentos'],[18,'LA NAVE SE ESTÁ DESHACIENDO','la gravedad la está rompiendo']];
-  fadeTo(0);glitch=1;
-  L={update(dt){if(id!==runId)return;tt+=dt;const z=-tt*13;fd.userData.tick(tt,tt>18?(tt-18)*.4:0);
-   if(!exploded){ship.position.set(Math.sin(tt*.6)*2.4,Math.cos(tt*.45)*1.5-.6,z-15);ship.rotation.set(Math.sin(tt*.4)*.15,0,Math.sin(tt*.5)*.6);}
-   const sh=tt>16?(tt-16)*.05:0;
-   camera.position.set(Math.sin(tt*.6-.4)*2+rand(-sh,sh),Math.cos(tt*.45-.3)*1.3+1.2+rand(-sh,sh),z);camera.up.set(Math.sin(tt*.13)*.8,Math.cos(tt*.13),0).normalize();
-   camera.lookAt(ship.position.x*.5,ship.position.y*.5+.8,z-40);pl.position.copy(ship.position).add(new THREE.Vector3(0,3,3));
-   if(tt<4)postFX.kal=Math.max(postFX.kal,.6*(1-tt/4));
-   for(const [s,a,b] of msgs)if(tt>=s&&tt-dt<s)big(a,b,3.5);
-   if(tt>16&&!exploded){glitch=Math.max(glitch,(tt-16)*.12);if(Math.random()<dt*2.5){const p=ship.children[Math.random()*ship.children.length|0];if(p&&p.type==='Mesh'&&!parts.find(q=>q.m===p)){parts.push({m:p,v:new THREE.Vector3(rand(-5,5),rand(-5,5),rand(2,8))});sfx(220,.35,'sawtooth',.25,40);nburst(.3,1500,1,.2,'bandpass',300,.3);}}}
-   for(const p of parts){p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=dt*3;}
-   if(tt>=D2&&!exploded){exploded=true;boom(3,1);stinger();flash=1;ship.visible=false;postFX.inv=.6;postFX.kal=2;
-    const fb=mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0xffcc66,transparent:true,opacity:1}),ship.position.x,ship.position.y,ship.position.z);scene.add(fb);
-    let ft=0;const ff=()=>{if(id!==runId)return;ft+=.016;fb.scale.setScalar(1+ft*30);fb.material.opacity=Math.max(0,1-ft);if(ft<1.2)requestAnimationFrame(ff);};ff();
-    big('','',0);setTimeout(()=>{if(id!==runId)return;fadeTo(1);setTimeout(()=>{if(id===runId){stopLvl();bedroom();}},1800);},1300);}}};}
- async function bedroom(){const id=runId;scene=new THREE.Scene();scene.add(camera);camera.up.set(0,1,0);scene.background=new THREE.Color(0x0b0d14);
-  scene.add(new THREE.AmbientLight(0x8090b0,.5));const lp=new THREE.PointLight(0xffd8a0,.9,12);lp.position.set(2,2.2,1);scene.add(lp);
-  const fl=mesh(new THREE.PlaneGeometry(10,10),pho(0xffffff,{map:T.wood}));fl.rotation.x=-Math.PI/2;scene.add(fl);
-  const wm=pho(0x5a6a8a);scene.add(mesh(new THREE.BoxGeometry(10,4,.2),wm,0,2,-3));scene.add(mesh(new THREE.BoxGeometry(.2,4,10),wm,-3,2,0));
-  const win_=mesh(new THREE.PlaneGeometry(1.6,1.2),new THREE.MeshBasicMaterial({color:0x1a2a5a}),.5,2.3,-2.89);scene.add(win_);
-  scene.add(mesh(new THREE.BoxGeometry(2,.5,3.2),pho(0x5a3a22),0,.25,-1));scene.add(mesh(new THREE.BoxGeometry(1.9,.2,3.1),pho(0xeeeeee),0,.6,-1));
-  scene.add(mesh(new THREE.BoxGeometry(1,.25,.5),pho(0xffffff),0,.8,-2.25));
-  const c=makeCat();c.userData.legs.forEach(l=>l.visible=false);scene.add(c);
-  // gato acostado boca arriba: cabeza en la almohada
-  c.rotation.set(-Math.PI/2,0,Math.PI);c.position.set(0,.88,-.55);
-  const bl=mesh(new THREE.BoxGeometry(1.8,.18,1.3),pho(0x8a2a3a),0,.8,-.85);scene.add(bl);
-  const flat=mesh(new THREE.BoxGeometry(1.8,.04,1.2),pho(0x8a2a3a),0,.72,.2);scene.add(flat);
-  camera.position.set(1.6,2.4,1.6);camera.lookAt(0,.7,-1.2);
-  let tt=0;L={update(dt){tt+=dt;c.userData.head.rotation.y=Math.sin(tt*.8)*.3;camera.position.y=2.4+Math.sin(tt*.5)*.03;camera.lookAt(0,.7,-1.2);}};
-  state='cut';fadeTo(0);glitch=.2;await wait(1.5);if(id!==runId)return;big('Despiertas en tu cama...','',3.5);await wait(4);if(id!==runId)return;
-  big('...no sientes las piernas.','ya no tienes piernas',4);await wait(5);if(id!==runId)return;state='end';$('endS').style.display='flex';}
+  big('DESPEGUE','',3);await wait(5);if(id!==runId)return;fadeTo(1);await wait(1.2);if(id!==runId)return;if(!NET.on||NET.host)loadLevel(cur+1);}
  setPlayer(NET.on?(NET.slot-1.5)*2:0,30,0);hud.obj.textContent='Llega a la nave espacial en la plataforma de lanzamiento. Algo te sigue.';
  return{sync:{get:()=>[r2(mon.position.x),r2(mon.position.z)],set:a=>{mn.x=a[0];mn.z=a[1];}},
   onEv(e){if(e.k==='launch'&&!launching){launching=true;launch();}},
@@ -1848,7 +1850,7 @@ function netTick(dt){if(!NET.on)return;
   else{p.q.set(st[8],st[9],st[10],st[11]);const o=mode===1?p.ship:p.car;o.quaternion.slerp(p.q,Math.min(1,dt*10));}}}
 
 /* ---------------- FLUJO DE NIVELES ---------------- */
-const LEVELS=[[L0,'NIVEL 1','El hogar'],[L1,'NIVEL 2','Los cuartos amarillos'],[L2,'NIVEL 3','El bosque'],[L3,'NIVEL 4','La cárcel'],[L4,'NIVEL 5','Nave espacial'],[L5,'NIVEL 6','La casa abandonada'],[L6,'NIVEL 7','La calle infinita'],[L7,'NIVEL 8','Zona de la NASA']];
+const LEVELS=[[L0,'NIVEL 1','El hogar'],[L1,'NIVEL 2','Los cuartos amarillos'],[L5,'NIVEL 3','La casa abandonada'],[L3,'NIVEL 4','La cárcel'],[L2,'NIVEL 5','El bosque'],[L6,'NIVEL 6','La calle infinita'],[L7,'NIVEL 7','Área 51'],[L4,'NIVEL 8','Destrucción del Sol']];
 function clearUI(){$('topBtns').classList.remove('inv');if(typeof setWeapons==='function')setWeapons([]);['pauseS','invS','noteS'].forEach(i=>$(i).style.display='none');pausedFrom=null;document.body.classList.remove('clean');post.uniforms.uClean.value=0;inputLock=false;$('sub').style.opacity=0;$('deadBtns').style.display='';$('dead').style.background='';['menu','dead','quiz','endS','mp'].forEach(i=>$(i).style.display='none');hud.prompt.style.display='none';hud.stats.textContent='';$('cross').style.display='none';}
 let curSeed=0,levelScene=null;
 function loadLevel(i,seed,fromNet){if(i>=LEVELS.length){toMenu();return;}if(NET.on&&!NET.host&&!fromNet)return;seed=seed==null?(Math.random()*1e9|0):seed;curSeed=seed;if(NET.on&&NET.host)bcast({t:'load',i,seed});runId++;stopLvl();if(L&&L.cleanup)L.cleanup();clearUI();music.set(i);for(const k in postFX)postFX[k]=0;cur=i;glitch=1;red=0;flash=0;lookDX=lookDY=0;pAct=pInter=false;
