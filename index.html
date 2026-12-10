@@ -2626,9 +2626,8 @@ function win(msg,fromNet){if(state==='won')return;
  if(NET.on&&NET.host)bcast({t:'win',l:cur,msg});
  state='won';const id=runId;sfx(300,1,'sine',.2,900);big(msg,'',2.4);fadeTo(1);
  if(!NET.on||NET.host)setTimeout(()=>{if(id===runId)loadLevel(cur+1);},2600);}
-let maxLvl=8; // temporal: todos los niveles abiertos para probar
-/* let maxLvl=0;try{maxLvl=+localStorage.getItem('bgato_max')||0;}catch(e){} */
-function saveMax(i){if(i>maxLvl){maxLvl=Math.min(i,LEVELS.length-1);try{localStorage.setItem('bgato_max',maxLvl);}catch(e){}renderLvls();}}
+let maxLvl=0;try{maxLvl=+localStorage.getItem('bgato_max2')||0;}catch(e){}
+function saveMax(i){if(i>maxLvl){maxLvl=Math.min(i,LEVELS.length-1);try{localStorage.setItem('bgato_max2',maxLvl);}catch(e){}renderLvls();}}
 function renderLvls(){$('lvls').querySelectorAll('button').forEach(b=>{const i=+b.dataset.i;b.classList.toggle('lock',i>maxLvl);b.setAttribute('aria-label',i>maxLvl?'Nivel '+(i+1)+' bloqueado':'Nivel '+(i+1));});}
 function start(i){unlockAudio();if(i>maxLvl){big('NIVEL BLOQUEADO','pasa el nivel '+i+' para desbloquearlo',2.5);return;}if(NET.on&&!NET.host){big('Espera al anfitrión','él elige cuándo empezar',2);return;}loadLevel(i);}
 /* acceso directo */
