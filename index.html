@@ -3546,7 +3546,7 @@ function nameSprite(s){const c=document.createElement('canvas');c.width=256;c.he
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(1.6,.4,1);sp.renderOrder=5;return sp;}
 function newRemote(s){const g=new THREE.Group();const cat=makeCat(FURS[s],headFor(s));g.add(cat);const quad=makeQuadCat(FURS[s]);quad.scale.setScalar(.6);quad.visible=false;g.add(quad);const ship=makeShip(FURS[s]);ship.visible=false;g.add(ship);
  const car=makeCar([0x2a5aa0,0x8a2a9a,0x2a8a4a,0xc0c0c0][s]);const cc=makeCat(FURS[s]);cc.scale.setScalar(.55);cc.position.set(-.45,.55,-.1);cc.rotation.y=Math.PI;car.add(cc);car.visible=false;g.add(car);
- const tag=nameSprite(s);tag.position.y=2.3;g.add(tag);g.visible=false;return{g,cat,quad,ship,car,tag,st:null,pos:new THREE.Vector3(),q:new THREE.Quaternion(),walkT:0,first:true};}
+ const tag=nameSprite(s);tag.position.y=2.3;tag.visible=false;g.visible=false;return{g,cat,quad,ship,car,tag,st:null,pos:new THREE.Vector3(),q:new THREE.Quaternion(),walkT:0,first:true};}
 function dropPlayer(s){if(s==null)return;const p=NET.players[s];if(p&&p.g.parent)p.g.parent.remove(p.g);delete NET.players[s];NET.conns.delete(s);if(p)big(FURN[s]+' salió de la sala','',2);mpUI();if(NET.host)lobSend();}
 function mpLeave(silent){try{for(const c of NET.conns.values())c.close();}catch(e){}try{NET.hc&&NET.hc.close();}catch(e){}try{NET.peer&&NET.peer.destroy();}catch(e){}
  for(const s in NET.players){const p=NET.players[s];if(p.g.parent)p.g.parent.remove(p.g);}
