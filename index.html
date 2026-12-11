@@ -792,20 +792,23 @@ const music={drone:null,layers:[],mood:MENU_M,nPad:0,nBox:0,nWh:0,nSw:0,nHb:0,nB
 function panTo(node,p,dest){if(actx.createStereoPanner){const pn=actx.createStereoPanner();pn.pan.value=clamp(p,-1,1);node.connect(pn);pn.connect(dest);}else node.connect(dest);}
 /* --- sonidos que "te comen la cabeza" --- */
 const WHISPERS=['detrás de ti','no estás solo','te estoy viendo','despierta','no voltees','él no va a volver','aquí abajo','sigue caminando'];
-// voz sintetizada (la humana, susurros). En iPhone a veces no arranca: se guarda la referencia, se reintenta y se desatora la cola
-const VQ=[];
-function voice(text,o={}){try{if(!window.speechSynthesis||muted||document.hidden)return;
+// voz sintetizada (la humana, susurros).
+// iPhone: nunca cancelar/reintentar mientras habla (eso la corta y la deja trabada para siempre).
+// Solo se cancela si la cola lleva mucho tiempo atorada, y después se espera antes de volver a hablar.
+const VQ=[];let vLastCancel=0,vBusyUntil=0;
+function voice(text,o={}){try{if(!window.speechSynthesis||muted||document.hidden){if(o.onend)setTimeout(o.onend,50);return;}
  if(typeof cur!=='undefined'&&cur>=2&&state!=='menu'){if(o.onend)setTimeout(o.onend,50);return;} // sin voces desde el nivel 3
- const ios=typeof isIOS!=='undefined'&&isIOS;let done=false,started=false;const fin=()=>{if(done)return;done=true;const i=VQ.indexOf(u);if(i>=0)VQ.splice(i,1);if(o.onend)o.onend();};
- const mk=()=>{const x=new SpeechSynthesisUtterance(text);x.lang='es-MX';x.rate=o.rate||1;x.pitch=o.pitch==null?1:o.pitch;x.volume=o.vol==null?1:o.vol;
-  const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));if(vs.length){const fem=o.female&&vs.find(v=>/paulina|m[oó]nica|sabina|helena|laura|luc[ií]a|elvira|dalia|marisol|isabela|female|mujer|google/i.test(v.name));x.voice=fem||vs.find(v=>/MX|419|US/i.test(v.lang))||vs[0];}
-  x.onstart=()=>{started=true;};x.onend=fin;x.onerror=e=>{if(ios&&!started&&e&&e.error!=='interrupted'&&e.error!=='canceled')return;fin();};return x;};
- let u=mk();VQ.push(u);if(VQ.length>8)VQ.splice(0,VQ.length-8);
- if(ios&&speechSynthesis.speaking&&!speechSynthesis.pending&&VQ.length<=1)speechSynthesis.cancel();
- speechSynthesis.resume();speechSynthesis.speak(u);
- if(ios){setTimeout(()=>{if(started||done)return;try{speechSynthesis.cancel();}catch(e){}setTimeout(()=>{if(started||done)return;try{const i=VQ.indexOf(u);u=mk();if(i>=0)VQ[i]=u;else VQ.push(u);speechSynthesis.resume();speechSynthesis.speak(u);}catch(e){}
-   setTimeout(()=>{if(!started)fin();},Math.max(2500,text.length*90));},120);},900);
-  const keep=setInterval(()=>{if(done){clearInterval(keep);return;}try{if(speechSynthesis.paused)speechSynthesis.resume();}catch(e){}},400);}
+ const est=Math.max(1500,text.length*95/(o.rate||1))+600,tn=performance.now();
+ // cola atorada (iOS): lleva hablando mucho más de lo esperado -> se limpia una sola vez
+ if(speechSynthesis.speaking&&tn>vBusyUntil+6000&&vBusyUntil>0){try{speechSynthesis.cancel();}catch(e){}vLastCancel=tn;VQ.length=0;}
+ let done=false;const fin=()=>{if(done)return;done=true;const i=VQ.indexOf(u);if(i>=0)VQ.splice(i,1);if(o.onend)o.onend();};
+ const u=new SpeechSynthesisUtterance(text);u.lang='es-MX';u.rate=o.rate||1;u.pitch=o.pitch==null?1:o.pitch;u.volume=o.vol==null?1:o.vol;
+ const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));if(vs.length){const fem=o.female&&vs.find(v=>/paulina|m[oó]nica|sabina|helena|laura|luc[ií]a|elvira|dalia|marisol|isabela|female|mujer|google/i.test(v.name));u.voice=fem||vs.find(v=>/MX|419|US/i.test(v.lang))||vs[0];}
+ u.onend=fin;u.onerror=fin;VQ.push(u);if(VQ.length>10)VQ.splice(0,VQ.length-10); // referencia viva: iOS borra el audio si se pierde
+ vBusyUntil=Math.max(tn,vBusyUntil)+est;
+ const go=()=>{try{if(speechSynthesis.paused)speechSynthesis.resume();speechSynthesis.speak(u);}catch(e){fin();}};
+ const wait=vLastCancel+350-tn;if(wait>0)setTimeout(go,wait);else go();
+ setTimeout(fin,est+4000); // si el sistema nunca avisa que terminó, la historia sigue igual
 }catch(e){if(o.onend)o.onend();}}
 function steps(n,pan,v){for(let i=0;i<n;i++)setTimeout(()=>{if(!actx)return;const t=now();const o=actx.createOscillator();o.type='sine';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);const g=actx.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g);panTo(g,pan,sfxBus);sendRev(g,.3);o.start(t);o.stop(t+.2);
   const s=noiseSrc();const f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=700;const g2=actx.createGain();g2.gain.setValueAtTime(v*.5,t);g2.gain.exponentialRampToValueAtTime(.0001,t+.08);s.connect(f);f.connect(g2);panTo(g2,pan,sfxBus);s.start(t);s.stop(t+.1);},i*rand(420,560));}
@@ -848,14 +851,18 @@ let unlockEl=null;
 function silentWav(){const sr=8000,n=4000,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i));};
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));}
-let speechOK=false,speechT=0;function unlockSpeech(){if(!window.speechSynthesis)return;const tn=performance.now();if(speechOK&&!(typeof isIOS!=='undefined'&&isIOS&&tn-speechT>20000))return;speechOK=true;speechT=tn;if(speechSynthesis.speaking)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='es-MX';speechSynthesis.speak(u);speechSynthesis.getVoices();}catch(e){}}
+let speechOK=false;function unlockSpeech(){if(speechOK||!window.speechSynthesis)return;speechOK=true;if(speechSynthesis.speaking||speechSynthesis.pending)return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='es-MX';speechSynthesis.speak(u);speechSynthesis.getVoices();}catch(e){}}
 if(window.speechSynthesis&&'onvoiceschanged' in speechSynthesis)speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
+let audSessSet=false,silentDone=false;
 function unlockAudio(){unlockSpeech();try{initAudio();if(!actx)return;
- try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+ const talking=window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending);
+ if(actx.state==='running'&&unlockEl&&!unlockEl.paused&&silentDone)return; // ya está todo desbloqueado: no tocar nada
+ if(talking&&actx.state==='running')return; // nunca interrumpir a la humana mientras habla
+ if(!audSessSet){audSessSet=true;try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}}
  if(!unlockEl){unlockEl=document.createElement('audio');unlockEl.src=silentWav();unlockEl.loop=true;unlockEl.setAttribute('playsinline','');unlockEl.setAttribute('webkit-playsinline','');document.body.appendChild(unlockEl);}
  if(unlockEl.paused){const p=unlockEl.play();if(p&&p.catch)p.catch(()=>{});}
  if(actx.state!=='running'){const r=actx.resume();if(r&&r.catch)r.catch(()=>{});}
- const bf=actx.createBuffer(1,1,22050),bs=actx.createBufferSource();bs.buffer=bf;bs.connect(actx.destination);bs.start(0);}catch(e){}}
+ if(!silentDone){silentDone=true;const bf=actx.createBuffer(1,1,22050),bs=actx.createBufferSource();bs.buffer=bf;bs.connect(actx.destination);bs.start(0);}}catch(e){}}
 ['touchend','pointerup','click','keydown'].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
 function bgStop(){try{if(L&&(state==='play'||state==='cut'))pauseGame();}catch(e){}try{actx&&actx.suspend();}catch(e){}try{unlockEl&&unlockEl.pause();}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel();}catch(e){}speechOK=false;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)bgStop();else if(actx&&state!=='pause'){const r=actx.resume();if(r&&r.catch)r.catch(()=>{});}});
@@ -3724,10 +3731,15 @@ function showContinue(){runId++;const id=runId;stopLvl();if(L&&L.cleanup)L.clean
 const toMenu=(fromNet)=>{if(NET.on&&NET.host&&fromNet!==true)bcast({t:'menu'});runId++;stopLvl();music.set(-1);if(L&&L.cleanup)L.cleanup();clearUI();state='menu';L=null;$('menu').style.display='flex';fadeTo(0);};
 $('toMenu').onclick=toMenu;$('toMenu2').onclick=toMenu;
 tapBtn($('mpBtn'),()=>{$('mp').style.display='flex';if(!NET.on)mpStatus(canRTC()?'':NO_RTC);mpUI();});
-tapBtn($('vibTest'),()=>{const st=[];let ok=false;const inFrame=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
- try{if(navigator.vibrate){const r=navigator.vibrate([200,80,200]);ok=r!==false;st.push(r===false?'el navegador bloqueó la vibración':'vibración enviada');}else st.push('este navegador no tiene vibración');}catch(e){st.push('error: '+e.message);}
- if(isIOS){for(let i=0;i<3;i++)setTimeout(hapTick,i*120);hapTick();st.push('iPhone: toques hápticos (requiere iOS 18+ y Safari)');}
- if(inFrame)st.push('⚠ el juego está dentro de otra página/app: muchas bloquean la vibración. Ábrelo directo en el navegador');
+function vibEnv(){const ua=navigator.userAgent;const m=ua.match(/OS (\d+)_(\d+)/);const iv=m?+m[1]+(+m[2])/100:0;
+ return{wv:/Android/.test(ua)&&(/; wv\)/.test(ua)||/Version\/\d/.test(ua)),inFrame:(()=>{try{return window.self!==window.top;}catch(e){return true;}})(),ios:isIOS,iv,iosOld:isIOS&&iv>0&&iv<17.04,iosNew:isIOS&&iv>=26.05,api:!!navigator.vibrate};}
+tapBtn($('vibTest'),()=>{const E=vibEnv(),st=[];
+ if(E.ios){hapTick();setTimeout(hapTick,140);setTimeout(hapTick,280);
+  st.push(E.iosNew?'iPhone con iOS 26.5 o más nuevo: Apple bloqueó que las páginas web vibren. Ningún juego web puede vibrar ahí.':E.iosOld?'iPhone con iOS viejo: no hay forma de vibrar desde una página web.':'iPhone: toques hápticos cortos (solo en Safari, iOS 17.4 a 26.4).');}
+ else{try{if(E.api){const r=navigator.vibrate([250,100,250]);st.push(r===false?'el navegador bloqueó la vibración':'vibración enviada');}else st.push('este navegador no tiene vibración');}catch(e){st.push('error: '+e.message);}
+  if(E.wv)st.push('⚠ estás dentro de una app (no en Chrome): casi todas las apps bloquean la vibración. Abre el enlace en Chrome');
+  else if(E.inFrame)st.push('⚠ el juego está incrustado en otra página; si no vibró, ábrelo directo en Chrome');
+  else st.push('si no vibró: revisa que el teléfono no esté en No molestar/ahorro de batería y que la vibración táctil esté activada');}
  if(!vibOn)st.push('(la vibración está apagada en la pausa)');
  $('vibSt').textContent=st.join(' · ');});
 tapBtn($('mpBack'),()=>{$('mp').style.display='none';});tapBtn($('lbBack'),()=>{if(NET.host)bcast({t:'menu'});mpLeave(true);myReady=false;lobRender();});tapBtn($('lbPlay'),lobPlay);tapBtn($('lbPrev'),()=>lobPick(lobLv-1));tapBtn($('lbNext'),()=>lobPick(lobLv+1));
