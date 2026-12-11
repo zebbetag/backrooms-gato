@@ -179,6 +179,8 @@ body.touch #prompt{border:2px solid #e8d66a;border-radius:10px;padding:10px 18px
   <button class="btn" id="play">JUGAR</button>
   <button class="btn" id="mpBtn" style="font-size:20px">MULTIJUGADOR</button>
   <div id="mpBadge" style="font-size:18px;margin-top:6px;color:#fff"></div>
+  <button class="btn alt" id="vibTest" style="font-size:15px;padding:6px 16px;min-height:36px">📳 PROBAR VIBRACIÓN</button>
+  <div id="vibSt" style="font-size:13px;color:#e8d66a;min-height:16px;max-width:90vw;text-align:center"></div>
   <div id="lvls"></div>
   <div class="keys" id="keysTxt">PC: WASD mover · Ratón mirar (clic para capturar) · Shift correr · E usar · Clic/Espacio atacar o disparar · V cambiar a 1ª/3ª persona</div>
   <div class="keys">Usa audífonos: tiene música y sonidos de terror. M para maullar.</div>
@@ -631,7 +633,7 @@ function nburst(d,freq,q,v,type='bandpass',f2,wet=0,at=0){if(!actx)return;const 
  const g=actx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(sfxBus);if(wet)sendRev(g,wet);s.start(t,LR()*1.5);s.stop(t+d+.05);}
 let vibOn=true;try{vibOn=localStorage.getItem('bgato_vib')!=='0';}catch(e){}
 let hapEl=null,hapLast=0;
-function hapTick(){try{if(!hapEl){const lb=document.createElement('label');lb.style.cssText='position:fixed;left:-99px;top:-99px;width:1px;height:1px;opacity:0;pointer-events:none';const ip=document.createElement('input');ip.type='checkbox';ip.setAttribute('switch','');lb.appendChild(ip);document.body.appendChild(lb);hapEl=lb;}hapEl.click();}catch(e){}}
+function hapTick(){try{if(!hapEl){const lb=document.createElement('label');lb.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1;overflow:hidden';const ip=document.createElement('input');ip.type='checkbox';ip.setAttribute('switch','');lb.appendChild(ip);document.body.appendChild(lb);hapEl=lb;}hapEl.click();}catch(e){}}
 const HAP={tap:[18],pick:[25],hit:[45],shot:[60],heavy:[180,60,220],scare:[400,60,500,60,600],death:[250,90,500],win:[30,70,30]};
 function hap(k){if(!vibOn)return;const p=HAP[k]||[Math.max(10,k|0)];const tn=performance.now();if(tn-hapLast<60&&p.length===1)return;hapLast=tn;
  try{if(navigator.vibrate){navigator.vibrate(p);return;}}catch(e){}
@@ -3722,6 +3724,12 @@ function showContinue(){runId++;const id=runId;stopLvl();if(L&&L.cleanup)L.clean
 const toMenu=(fromNet)=>{if(NET.on&&NET.host&&fromNet!==true)bcast({t:'menu'});runId++;stopLvl();music.set(-1);if(L&&L.cleanup)L.cleanup();clearUI();state='menu';L=null;$('menu').style.display='flex';fadeTo(0);};
 $('toMenu').onclick=toMenu;$('toMenu2').onclick=toMenu;
 tapBtn($('mpBtn'),()=>{$('mp').style.display='flex';if(!NET.on)mpStatus(canRTC()?'':NO_RTC);mpUI();});
+tapBtn($('vibTest'),()=>{const st=[];let ok=false;const inFrame=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
+ try{if(navigator.vibrate){const r=navigator.vibrate([200,80,200]);ok=r!==false;st.push(r===false?'el navegador bloqueó la vibración':'vibración enviada');}else st.push('este navegador no tiene vibración');}catch(e){st.push('error: '+e.message);}
+ if(isIOS){for(let i=0;i<3;i++)setTimeout(hapTick,i*120);hapTick();st.push('iPhone: toques hápticos (requiere iOS 18+ y Safari)');}
+ if(inFrame)st.push('⚠ el juego está dentro de otra página/app: muchas bloquean la vibración. Ábrelo directo en el navegador');
+ if(!vibOn)st.push('(la vibración está apagada en la pausa)');
+ $('vibSt').textContent=st.join(' · ');});
 tapBtn($('mpBack'),()=>{$('mp').style.display='none';});tapBtn($('lbBack'),()=>{if(NET.host)bcast({t:'menu'});mpLeave(true);myReady=false;lobRender();});tapBtn($('lbPlay'),lobPlay);tapBtn($('lbPrev'),()=>lobPick(lobLv-1));tapBtn($('lbNext'),()=>lobPick(lobLv+1));
 tapBtn($('mpCreate'),()=>{unlockAudio();mpHost();});
 tapBtn($('mpJoin'),()=>{unlockAudio();mpJoin($('mpCode').value);});
